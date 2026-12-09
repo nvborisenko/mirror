@@ -13,6 +13,8 @@ namespace Mirror
 {
     public partial class App : Application
     {
+        private ExceptionDialog? _exceptionDialog;
+
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
@@ -23,8 +25,16 @@ namespace Mirror
             Dispatcher.UIThread.UnhandledException += async (sender, e) =>
             {
                 e.Handled = true;
+                if (_exceptionDialog is not null)
+                {
+                    _exceptionDialog.AddException(e.Exception);
+                    return;
+                }
+
                 var owner = (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
                 var dialog = new ExceptionDialog(e.Exception);
+                _exceptionDialog = dialog;
+                dialog.Closed += (_, _) => _exceptionDialog = null;
                 if (owner is not null)
                     await dialog.ShowDialog(owner);
                 else
